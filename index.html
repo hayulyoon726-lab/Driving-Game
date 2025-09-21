@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Traffic Light Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #87CEEB;
+      font-family: Arial, sans-serif;
+      user-select: none;
+    }
+    #gameCanvas {
+      display: block;
+      margin: 0 auto;
+      background: #555;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 20px;
+      font-weight: bold;
+      color: white;
+    }
+    #message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      color: yellow;
+      font-weight: bold;
+      display: none;
+      white-space: pre-line;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">0 km</div>
+  <div id="message"></div>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("score");
+    const messageDisplay = document.getElementById("message");
+
+    let car = { x: canvas.width / 2 - 25, y: canvas.height - 100, width: 50, height: 100 };
+    let roadOffset = 0;
+    let moving = false;
+    let gameOver = false;
+    let score = 0;
+
+    // 신호등 상태 (초록 → 주황 → 빨강 → 주황 → 반복)
+    const lights = ["green", "yellow", "red", "yellow"];
+    let lightIndex = 0;
+    let currentLight = lights[lightIndex];
+
+    let lightTimer;
+    function changeLight() {
+      lightIndex = (lightIndex + 1) % lights.length;
+      currentLight = lights[lightIndex];
+      clearTimeout(lightTimer);
+      if (currentLight === "yellow") {
+        lightTimer = setTimeout(changeLight, 2000); // 주황불은 2초 유지
+      } else {
+        lightTimer = setTimeout(changeLight, 4000); // 초록/빨강은 4초 유지
+      }
+    }
+    lightTimer = setTimeout(changeLight, 4000);
+
+    function drawCar() {
+      ctx.fillStyle = "blue";
+      ctx.fillRect(car.x, car.y, car.width, car.height);
+    }
+
+    function drawRoad() {
+      ctx.fillStyle = "#333";
+      ctx.fillRect(100, 0, 200, canvas.height);
+      ctx.strokeStyle = "white";
+      ctx.setLineDash([20, 20]);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      for (let y = roadOffset; y < canvas.height; y += 40) {
+        ctx.moveTo(canvas.width / 2, y);
+        ctx.lineTo(canvas.width / 2, y + 20);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 건물과 나무
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = "green";
+        ctx.fillRect(30, (i * 150 + roadOffset) % canvas.height, 40, 60);
+        ctx.fillStyle = "brown";
+        ctx.fillRect(330, (i * 200 + roadOffset) % canvas.height, 50, 80);
+      }
+    }
+
+    function drawLight() {
+      ctx.fillStyle = "black";
+      ctx.fillRect(canvas.width - 70, 20, 50, 140);
+      const colors = ["red", "yellow", "green"];
+      colors.forEach((color, i) => {
+        ctx.beginPath();
+        ctx.arc(canvas.width - 45, 50 + i * 40, 15, 0, Math.PI * 2);
+        ctx.fillStyle = color === currentLight ? color : "gray";
+        ctx.fill();
+      });
+    }
+
+    function update() {
+      if (moving) {
+        if (currentLight === "red") {
+          endGame();
+        } else {
+          roadOffset += 5;
+          score += 0.1;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawRoad();
+      drawCar();
+      drawLight();
+    }
+
+    function loop() {
+      if (!gameOver) {
+        update();
+        draw();
+        scoreDisplay.innerText = Math.floor(score) + " km";
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function endGame() {
+      gameOver = true;
+      messageDisplay.innerText = "게임 오버! 총 " + Math.floor(score) + " km\n다시 터치하면 시작";
+      messageDisplay.style.display = "block";
+    }
+
+    function resetGame() {
+      score = 0;
+      roadOffset = 0;
+      moving = false;
+      gameOver = false;
+      scoreDisplay.innerText = "0 km";
+      messageDisplay.style.display = "none";
+      lightIndex = 0;
+      currentLight = lights[lightIndex];
+      clearTimeout(lightTimer);
+      lightTimer = setTimeout(changeLight, 4000);
+      loop();
+    }
+
+    canvas.addEventListener("click", () => {
+      if (gameOver) {
+        resetGame();
+      } else {
+        moving = !moving;
+      }
+    });
+
+    loop();
+  </script>
+</body>
+</html>
